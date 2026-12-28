@@ -5,6 +5,7 @@
   共通台本は new --like で process / relations / feedback / network / junction / dense / weather / highlights / sequence を選んで作り、all などで --style を繰り返して同時に選べる。
   styles  使えるスタイルと、その見本の型をならべる
   check   video.json を確かめる。--strict を付けると、部品の重なり・はみ出し・時刻の誤りと、足りない素材も止める
+  trial   答えを含めない初見用の試読ページ（--intro で冒頭を最大2案指定）
   script  人が読む台本 script.md を書く
   suggest 略称・言い換えの候補を JSON で表示する（台本は変更しない）
   align   録音済みの声から sequence の単語時刻を取る（voice / all では --word-sync）
@@ -12,6 +13,7 @@
   build   場面を組む（build/video/）
   look    書き出す前に、組んだ画面をブラウザで見る（build/look/）。字のはみ出し・重なり・止まっている時間も測る
   render  MP4 に書き出す（build/<slug>.mp4）
+  verify  完成した MP4 の尺、フレーム、音声、明暗の変化を確認する
   frames  書き出した動画から、場面ごとの途中と終わりのコマを取り出す（build/frames/）
   assets  使う画像の一覧（assets.json）と、用意できているか、本物の画像を入れると伝わりやすそうな所を出す
   doctor  手元の道具が、固定した版（versions.lock.json）と同じかを確かめる（フォルダは書かない）
@@ -166,7 +168,7 @@ def _record(a, q, proj, build):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog='code_as_video', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('command', choices=['new', 'check', 'script', 'voice', 'build', 'look', 'render', 'frames', 'all', 'assets', 'styles', 'doctor', 'suggest', 'align'])
+    ap.add_argument('command', choices=['new', 'check', 'script', 'voice', 'build', 'look', 'render', 'frames', 'verify', 'trial', 'all', 'assets', 'styles', 'doctor', 'suggest', 'align'])
     ap.add_argument('project', nargs='?', help='video.json があるフォルダ')
     ap.add_argument('--style', action='append', default=[], help='new のスタイル、または共通台本の出力先（複数指定可）（既定 rakugaki。python3 -m code_as_video styles で一覧）')
     ap.add_argument('--like', default=None, help='new で写す見本の型（rakugaki なら explainer / quote）')
@@ -179,7 +181,13 @@ def main(argv=None):
     ap.add_argument('--font-dir', default=None, help='書体の TTF がある所（既定 .cache/fonts）')
     ap.add_argument('--no-lint', action='store_true', help='render の前の HyperFrames lint を省く')
     ap.add_argument('--word-sync', action='store_true', help='voice / all で録音後に単語同期。doctor では解析環境だけを検査する')
+    ap.add_argument('--decode-images', action='store_true', help='check で画像を最後まで展開する（Pillow が必要）')
+    ap.add_argument('--intro', action='append', default=[], help='trial の冒頭に置く問い（2案まで）')
     a = ap.parse_args(argv)
+    if a.intro and (a.command != 'trial' or len(a.intro) > 2 or any(not t.strip() for t in a.intro)):
+        ap.error('--intro は trial 用です。空でない案を1つか2つ指定してください')
+    if a.decode_images and a.command != 'check':
+        ap.error('--decode-images は check 専用')
     if a.word_sync and a.command not in ('voice', 'all', 'doctor'):
         ap.error('--word-sync は voice / all / doctor 専用。録音済みなら align を使う')
 
@@ -250,13 +258,17 @@ def main(argv=None):
         if build != shared:
             print(f'[{q["style"]}]')
         errors = check.shape(q)
-        if not errors and a.command in ('check', 'voice', 'build', 'all'):
+        if not errors and a.command in ('check', 'voice', 'build', 'all', 'trial'):
             errors = check.check(q)
+        if not errors and (a.command == 'trial' or
+                           (strict and a.command in ('check', 'all') and q.get('style') in ('studyline', 'studyart'))):
+            from . import reading
+            errors = reading.problems(q, a.intro)
         if errors:
             print('\n'.join('NG  ' + e for e in errors), file=sys.stderr)
             return 1
         if a.command in ('check', 'build', 'all'):
-            errs, warns = assets.problems(q, proj)
+            errs, warns = assets.problems(q, proj, decode=a.decode_images)
             miss = [w for w in warns if 'まだ無い' in w]
             for w in warns:
                 print(('NG  ' if strict and w in miss else '注意 ') + w, file=sys.stderr if strict and w in miss else sys.stdout)
@@ -313,6 +325,14 @@ def main(argv=None):
                 return 1
 
     for q, build in variants:
+        if a.command == 'trial':
+            from . import reading
+            try:
+                for page in reading.write(q, build, a.intro):
+                    print(f'OK  {page}')
+            except (ValueError, OSError) as e:
+                print(f'NG  {e}', file=sys.stderr)
+                return 1
         if a.command in ('build', 'all'):
             kw = {'font_dir': a.font_dir} if a.font_dir else {}
             try:
@@ -349,6 +369,20 @@ def main(argv=None):
                 print(f'NG  書き出しの道具が止まった（終了コード {e.returncode}）。理由は、すぐ上の表示にある', file=sys.stderr)
                 return 1
             print(f'OK  {out}')
+        if a.command == 'verify':
+            from . import delivery
+            try:
+                errors, warnings = delivery.verify(q, build, shared)
+            except (ValueError, OSError, KeyError, TypeError, IndexError, ZeroDivisionError, subprocess.CalledProcessError) as e:
+                print(f'NG  完成動画の検査に失敗しました（{e}）', file=sys.stderr)
+                return 1
+            for message in warnings:
+                print('注意 ' + message)
+            if errors:
+                for error in errors:
+                    print('NG  ' + error, file=sys.stderr)
+                return 1
+            print(f'OK  {build / (q["slug"] + ".mp4")}')
         if a.command in ('frames', 'all'):
             if not (build / 'timing.json').is_file() or not (build / f'{q["slug"]}.mp4').is_file():
                 print(f'NG  {build} に時刻と動画が必要。先に build と render を実行する', file=sys.stderr)

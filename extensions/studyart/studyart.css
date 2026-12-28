@@ -1,0 +1,48 @@
+html,body,#stage,.slide,.shot,.art { margin:0; width:1920px; height:1080px; overflow:hidden }
+html,body { background:#153631 }
+.slide,.shot,.art,.photo { position:absolute; top:0; left:0 }
+.shot { animation:cut .001s linear calc(var(--scene-start) + var(--at)) both }
+.shot:first-child { animation:none }
+.shot.guided .photo { left:110px; top:205px; width:580px; height:573px; border-radius:35px; animation:none }
+.guided .art .prop:not(.hold):not(.fly) { animation-name:cut; animation-duration:.28s }
+.guided .art .takeaway { animation-duration:.001s }
+.guided .art .steam { opacity:.3; animation:none }
+.guided .art .beams { animation-iteration-count:3 }
+.photo { width:1110px; height:1080px; object-fit:cover; animation:push 8s cubic-bezier(.2,.45,.3,1) calc(var(--scene-start) + var(--at)) both }
+.art { font-family:"Zen Kaku Gothic New",sans-serif; font-weight:900; stroke-linecap:round; stroke-linejoin:round }
+.art .num { font-family:"Arial Black","Helvetica Neue","Zen Kaku Gothic New",sans-serif; font-weight:900; letter-spacing:-.045em }
+.prop,.press,.tap,.turn,.tune,.tick,.steam,.beams {
+  transform-box:fill-box; transform-origin:center; animation-name:appear; animation-fill-mode:both;
+  animation-timing-function:cubic-bezier(.2,.8,.25,1); animation-duration:.42s;
+  animation-delay:calc(var(--scene-start) + var(--t));
+}
+.hold { animation-name:cut; animation-duration:.001s }
+.pop { animation-name:pop }
+.stamp { animation-name:stamp; animation-duration:.52s }
+.rise { animation-name:rise; animation-duration:.53s }
+.fly { animation-name:travel; animation-duration:var(--flight); animation-timing-function:cubic-bezier(.38,0,.45,1) }
+.flash { animation-name:flash; animation-duration:.58s }
+.press,.tap { animation-name:press; animation-delay:calc(var(--scene-start) + var(--t)); animation-duration:1.34s; animation-timing-function:ease-in-out }
+.tap { animation-name:tap }
+.tune,.turn { animation-name:tune; animation-delay:calc(var(--scene-start) + var(--t) + .55s); animation-duration:1.15s }
+.turn { animation-name:turn; transform-origin:100% 100% }
+.tick { animation-name:turn; transform-origin:50% 100%; animation-duration:1.35s }
+.steam,.beams { --stagger:0s; animation-name:steam; animation-duration:2.4s; animation-timing-function:linear;
+  animation-delay:calc(var(--scene-start) + var(--t) + var(--stagger)); animation-iteration-count:6 }
+.beams { animation-name:beam; animation-duration:1.5s }
+.s1 { --stagger:.3s }
+.s2 { --stagger:.6s }
+@keyframes cut { from {opacity:0} to {opacity:1} }
+@keyframes appear { from {opacity:0;transform:translateY(16px)} to {opacity:1;transform:none} }
+@keyframes push { from {transform:scale(1)} to {transform:scale(1.085)} }
+@keyframes rise { from {opacity:0;transform:translateY(174px) rotate(-4deg)} to {opacity:1;transform:none} }
+@keyframes pop { 0% {opacity:0;transform:scale(.64)} 72% {opacity:1;transform:scale(1.065)} 100% {opacity:1;transform:none} }
+@keyframes stamp { 0% {opacity:0;transform:rotate(12deg) scale(1.65)} 60% {opacity:1;transform:scale(.96)} 100% {opacity:1;transform:none} }
+@keyframes flash { 0% {opacity:0} 25% {opacity:1} 35% {opacity:.25} 55%,100% {opacity:1} }
+@keyframes travel { 0% {opacity:0;transform:scale(.6)} 10%,88% {opacity:1} 100% {opacity:0;transform:translate(var(--dx),var(--dy)) scale(.78)} }
+@keyframes press { 0%,32%,68%,100% {transform:none} 42%,58% {transform:translateY(25px)} }
+@keyframes tap { 0%,100% {transform:translateY(-695px)} 32%,68% {transform:none} 42%,58% {transform:translateY(25px)} }
+@keyframes tune { from {transform:translateX(0)} to {transform:translateX(127px)} }
+@keyframes turn { from {transform:rotate(0deg)} to {transform:rotate(115deg)} }
+@keyframes beam { 0%,100% {opacity:.16} 27%,44% {opacity:1} }
+@keyframes steam { 0% {opacity:0;transform:translateY(19px)} 35%,55% {opacity:.85} 100% {opacity:0;transform:translateY(-48px)} }

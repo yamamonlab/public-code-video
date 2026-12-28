@@ -1,0 +1,81 @@
+html,body,#stage,.slide,.drawing { width:1920px; height:1080px; margin:0; overflow:hidden }
+.slide,.drawing { position:absolute; top:0; left:0 }
+.drawing { animation:lineCut .001s linear calc(var(--scene-start) + var(--at)) both }
+.drawing:first-child { animation:none }
+.drawing svg { display:block }
+.camera-move {
+  transform-origin:0 0;
+  transform-box:view-box;
+  animation:lineCamera var(--d) cubic-bezier(.33,0,.18,1) calc(var(--scene-start) + var(--t)) both
+}
+@keyframes lineCamera {
+  from { transform:translate(0,0) scale(1) }
+  to { transform:translate(var(--pan-x),var(--pan-y)) scale(var(--zoom)) }
+}
+.chapter-mark[style] .underline path {
+  stroke-dasharray:1;
+  animation:lineStroke .54s ease-out calc(var(--scene-start) + var(--write) + .36s) both
+}
+.element.fade .pen path[pathLength],.element.fade .pen rect[pathLength] {
+  stroke-dasharray:1;
+  animation:lineStroke var(--d) ease-in-out calc(var(--scene-start) + var(--t)) both
+}
+.element:not(.still),.hide,.draw path,.draw rect {
+  animation:lineFade var(--d) ease-in-out calc(var(--scene-start) + var(--t)) both
+}
+.element.hide,.hide { animation-name:lineEnd }
+.element.still { animation:lineCut .001s linear calc(var(--scene-start) + var(--t)) both }
+.element.draw { animation-name:lineCut }
+.draw path,.draw rect { stroke-dasharray:1; animation-name:lineStroke }
+.element.light { animation-name:lineLight }
+.element.send,.element.move { animation-name:lineSend; animation-timing-function:cubic-bezier(.4,0,.35,1) }
+.element.move { animation-name:lineMove }
+.element.wave { animation-name:lineWave }
+.element.sweep { animation-name:clockHand; animation-timing-function:linear; transform-box:fill-box; transform-origin:center bottom }
+@keyframes clockHand {
+  0% { opacity:0; transform:rotate(0deg) }
+  4% { opacity:1 }
+  100% { opacity:1; transform:rotate(360deg) }
+}
+.element.press { animation-name:linePress; transform-box:fill-box; transform-origin:center }
+@keyframes lineCut { from {opacity:0} to {opacity:1} }
+@keyframes lineFade { from {opacity:0} to {opacity:1} }
+@keyframes lineEnd { from {opacity:1} to {opacity:0} }
+@keyframes lineLight { from {opacity:.46} to {opacity:1} }
+@keyframes lineStroke { from {stroke-dashoffset:1} to {stroke-dashoffset:0} }
+@keyframes lineMove { from {transform:translate(0,0)} to {transform:translate(var(--dx),var(--dy))} }
+@keyframes lineSend {
+  0% {opacity:0;transform:translate(0,0)} 12%,85% {opacity:1}
+  100% {opacity:0;transform:translate(var(--dx),var(--dy))}
+}
+@keyframes lineWave { 0%,45%,100% {opacity:0} 23%,72% {opacity:1} }
+@keyframes linePress { 0% {opacity:0;transform:none} 18%,100% {opacity:1;transform:none} 48%,65% {transform:translateY(5px) scale(.95)} }
+/* Pen time is local to a layer. All offsets are on the absolute movie clock. */
+.chapter-mark[style] .chapter-title {
+  transform-box:fill-box;
+  animation:writeAcross .65s linear calc(var(--scene-start) + var(--write)) both
+}
+.element.fade .lettering,.element.write .lettering {
+  transform-box:fill-box;
+  animation:writeAcross var(--d) linear calc(var(--scene-start) + var(--t)) both
+}
+.element.write,.element.draw { animation-name:lineCut; animation-duration:.001s }
+.element:is(.fade,.draw,.write) .ink-line {
+  stroke-dasharray:1;
+  animation:lineStroke calc(var(--d) * var(--part)) ease-out calc(var(--scene-start) + var(--t) + var(--d) * var(--lead)) both
+}
+.element:is(.draw,.write) .wash {
+  animation:lineFade calc(var(--d) * .65) ease-in-out calc(var(--scene-start) + var(--t) + var(--d) * .2) both
+}
+@keyframes writeAcross {
+  from { clip-path:inset(-40% 101% -40% -25%) fill-box }
+  to { clip-path:inset(-40% -5% -40% -25%) fill-box }
+}
+.make-room {
+  animation:slideToPlace var(--shift-time) cubic-bezier(.42,0,.2,1) calc(var(--scene-start) + var(--shift-at)) both
+}
+@keyframes slideToPlace {
+  from { transform:translate(var(--from-x),var(--from-y)) }
+  to { transform:translate(0,0) }
+}
+#opening .chapter-title { animation:none }

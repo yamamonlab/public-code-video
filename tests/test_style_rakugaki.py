@@ -334,6 +334,9 @@ class Design(unittest.TestCase):
 class Repository(unittest.TestCase):
     def test_skill_copies_match(self):
         src = ROOT / 'skills' / 'code-as-video' / 'SKILL.md'
+        alias = ROOT / '.claude/skills/code-as-video'
+        self.assertTrue(alias.is_symlink())
+        self.assertEqual(alias.readlink().as_posix(), '../../skills/code-as-video')
         for t in ('.agents/skills', '.claude/skills'):
             self.assertEqual((ROOT / t / 'code-as-video' / 'SKILL.md').read_bytes(), src.read_bytes(),
                              f'{t} が古い。python3 scripts/sync_skill.py を実行する')

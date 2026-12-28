@@ -7,6 +7,7 @@ Explainer videos as code. Write one JSON script, and the tool records narration,
 - 図は、話に出た瞬間に1つずつ現れる。秒数を手で書く所はない
 - 場面ごとに、絵を1から自由に描ける（[自由に描く場面](docs/free-scenes.md)）。登場人物、カメラ、昼と夜、縦長の画面、音楽と効果音も
 - 部品で手早く作るなら、スタイルを選ぶ。手描き風の **らくがき図解**（`rakugaki`）と、罫線紙に札を並べて組み替える **札ならべ図解**（`fuda`）
+- [教材の作り方](docs/lessons.md)では、手描きの印刷室（`studyline`）とカラーの引換券（`studyart`）を試せる。試読用HTML、SRT字幕、完成動画の検査にも対応
 - 実在の会社・製品・人・論文が出てきたら、描かずに本物のロゴや写真を取り込める。出所と条件は一覧に残る
 - 題材は選ばない。しくみの解説、手順の説明、名言の紹介などを、同じ台本の形で書ける
 - Claude Code、Codex、Antigravity などのエージェントが、同じスキルで作れる
@@ -138,6 +139,18 @@ mkdir "$dir" &&
 ```
 
 同じ64項目でも、同じ関係が連続すれば列をまとめられる。全ラベルが異なる場合は1本ずつ個別のマスで表示する。
+
+## 手描きとカラーの教材を試す
+
+```bash
+python3 -m code_as_video new videos/printer --style studyline
+python3 -m code_as_video trial videos/printer --intro "先に出るのはどちら？" --intro "受付順に出るとは限らない？"
+python3 -m code_as_video all videos/printer --tts silent
+python3 -m code_as_video verify videos/printer
+```
+
+カラーの見本は `python3 -m code_as_video new videos/ticket --style studyart` で作る。
+同じ工程を両方で描くときは [工程の自動演出と試読](docs/lessons.md) を参照。どのスタイルでも `build` で動画と同じ時間軸の `subtitles.srt` ができる。
 
 ## スタイル固有の台本で作る
 

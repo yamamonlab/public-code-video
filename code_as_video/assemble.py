@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import ROOT, assets, check, free, sound, styles, voice, word_sync
+from . import ROOT, assets, captions, check, free, sound, styles, voice, word_sync
 from .tables import Table
 
 
@@ -42,6 +42,8 @@ def subset_fonts(quote, out_dir, font_dir=FONT_DIR, TOKENS=None, extra=''):
 def assemble(quote, build_dir, font_dir=FONT_DIR, draft=False, *, recording_dir=None, hold_gap=False):
     """draft なら、まだ用意していない画像を点線の枠にして組む（仕上げでは止まる）。"""
     build_dir = Path(build_dir)
+    if (build_dir / 'subtitles.srt').is_symlink():
+        raise ValueError('字幕の出力先にシンボリックリンクは使えません')
     recording = Path(recording_dir) if recording_dir is not None else build_dir
     proj = recording.parent
     seg = json.loads((recording / 'segments.json').read_text(encoding='utf-8'))
@@ -127,8 +129,13 @@ def assemble(quote, build_dir, font_dir=FONT_DIR, draft=False, *, recording_dir=
     if (proj / 'assets').is_dir():   # 肖像などの画像
         shutil.copytree(proj / 'assets', video / 'assets', dirs_exist_ok=True, ignore=free.SKIP)
     (video / 'fonts.css').write_text(fonts_css(TOKENS), encoding='utf-8')
-    subset_fonts(original, video / 'fonts', font_dir, TOKENS, free.text_of(original, proj) if drawn else '')
+    extra = free.text_of(original, proj) if drawn else ''
+    if quote.get('style') in ('studyline', 'studyart'):
+        # Include labels drawn by the style (such as 操作 and 結果).
+        extra += ''.join(parts)
+    subset_fonts(original, video / 'fonts', font_dir, TOKENS, extra)
     if any(True for _ in assets.refs(original)) or free.used_assets(original, proj, manifest)[0] or (drawn and manifest):
         (build_dir / 'credits.md').write_text(assets.credits(original, proj, manifest), encoding='utf-8')
+    (build_dir / 'subtitles.srt').write_text(captions.srt(seg['slides'], timing), encoding='utf-8')
     (build_dir / 'timing.json').write_text(json.dumps(total, indent=2) + '\n')
     return t
