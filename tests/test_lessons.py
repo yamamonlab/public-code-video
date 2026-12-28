@@ -173,3 +173,19 @@ class Lessons(unittest.TestCase):
         (build / 'reading-a.html').symlink_to(target)
         self.command('trial', expected=1)
         self.assertFalse(target.exists())
+
+    def test_trial_refreshes_only_its_own_pages(self):
+        self.command('new', '--style', 'studyline')
+        self.command('trial', '--intro', '古い案', '--intro', 'もう一案')
+        build = self.project / 'build'
+        second = build / 'reading-b.html'
+        self.assertTrue(second.is_file())
+        self.command('trial')
+        self.assertNotIn('古い案', (build / 'reading-a.html').read_text())
+        self.assertFalse(second.exists())
+        other = build / 'reading-notes.html'
+        other.write_text('keep')
+        second.symlink_to(other)
+        self.command('trial', '--intro', '新しい案', expected=1)
+        self.assertTrue(second.is_symlink())
+        self.assertEqual(other.read_text(), 'keep')

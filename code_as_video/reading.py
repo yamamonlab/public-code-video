@@ -80,9 +80,12 @@ def write(q, build, intros):
                 body.append('</details>')
         body.append('<h2>読んだあとで</h2><p>どうなると思いますか。そう考えた理由と、迷ったところを教えてください。</p></html>')
         pages.append((build / f'reading-{key}.html', '\n'.join(body)))
-    if build.is_symlink() or any(path.is_symlink() for path, _ in pages):
+    second = build / 'reading-b.html'
+    if build.is_symlink() or second.is_symlink() or (build / 'reading-a.html').is_symlink():
         raise ValueError('試読ページの出力先にシンボリックリンクは使えません')
     build.mkdir(parents=True, exist_ok=True)
     for path, html in pages:
         path.write_text(html, encoding='utf-8')
+    if len(pages) == 1 and second.is_file():
+        second.unlink()
     return [path for path, _ in pages]
