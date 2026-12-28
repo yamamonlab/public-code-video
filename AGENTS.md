@@ -34,13 +34,13 @@ npm test                                                # テストとゴール�
 | `docs/` | `free-scenes.md`（自由に描く場面、音）、`video-json.md`（書き方）、`recipes.md`（場面の型）、`assets.md`（本物の画像の取り込み）、`reproducibility.md`（再現のしくみ）、`extending.md`（スタイルや部品の足し方） |
 | `versions.lock.json` | 固定している書体・声・道具の版 |
 | `tests/golden/` | 両スタイルの合格した見本の記録 |
-| `skills/` | スキルの正本。直したら `python3 scripts/sync_skill.py` で写しをそろえる |
+| `skills/` | スキルの正本。`.claude/skills/` は相対リンク。直したら `python3 scripts/sync_skill.py` で `.agents/skills/` の写しをそろえる |
 
 ## 守ること
 
 - 鍵、パスワード、個人の情報、社内の名前や場所を、コード、文書、`video.json`、`assets.json`、コミットに入れない。鍵は環境変数から読む。
 - `build/`、`.cache/`、`node_modules/`、`videos/*/assets/` を Git に入れない。書体、声のモデル、動画、他社のロゴや写真は同梱しない。
-- スタイルの部品を直すときは、色や大きさをコードに直に書かず、そのスタイルの `tokens.json` から読む（自由に描く場面には当てはまらない）。
+- スタイルの部品を直すときは、色や大きさをコードに直に書かず、そのスタイルの `tokens.json`（`extensions/` の教材では `design.json`）から読む（自由に描く場面には当てはまらない）。
 - HTML に入る字は必ず置き換える。数を入れる所は、そのスタイルの `check.py` で数だと確かめる。
 - コードを直したら `npm test` を通す。絵が変わるとゴールデン比較が落ちる。意図した変更なら、見本を書き出してコマを確かめてから `python3 scripts/update_golden.py`（札ならべは `--fuda` を付ける）。
 - 点検の値、テスト、ゴールデンの記録を、通すためだけに書き換えない。

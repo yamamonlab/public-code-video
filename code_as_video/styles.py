@@ -12,7 +12,7 @@
                   advice(q, seg) -> [止めない目安]、density(q, seg)
     EXAMPLES      scenes.py の dict。new --like で写す見本 {"型の名前": "examples/ の下のフォルダ名"}
 
-探す場所は、リポジトリの styles/ と、環境変数 CODE_AS_VIDEO_STYLES に書いたフォルダ（: 区切り）。
+探す場所は、リポジトリの styles/ と、環境変数 CODE_AS_VIDEO_STYLES に書いたフォルダ（: 区切り）、最後に extensions/。
 リポジトリの外に置いたスタイルも、そのフォルダを CODE_AS_VIDEO_STYLES に書けば使える。
 """
 import importlib.util
@@ -30,7 +30,7 @@ NAME = re.compile(r'[a-z][a-z0-9_]{0,31}')
 
 def roots():
     extra = [Path(p) for p in os.environ.get('CODE_AS_VIDEO_STYLES', '').split(os.pathsep) if p]
-    return [ROOT / 'styles', *extra]
+    return [ROOT / "styles", *extra, ROOT / "extensions"]
 
 
 def available():

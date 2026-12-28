@@ -1,0 +1,37 @@
+{
+  "canvas": {"width":1920, "height":1080, "fps":30, "hold_gap":true, "paper":"#f9f8f6"},
+  "font": {
+    "latin":{"family":"Excalifont","file":"Excalifont-Regular","weight":400,"license":"OFL-1.1"},
+    "jp":{"family":"Xiaolai","file":"Xiaolai-Regular","weight":400,"license":"OFL-1.1"}
+  },
+  "view": [1205, 677.8125],
+  "colors": {
+    "ink":"#202123", "navy":"#203e58", "face":"#f6fbff", "white":"#202123", "muted":"#555e66", "wire":"#41454c",
+    "blue":"#1767ad", "indigo":"#414eac", "gold":"#915308", "mint":"#18713b",
+    "red":"#c32931", "lilac":"#6947a3", "orange":"#cf5316", "coffee":"#b47844",
+    "mat":"#ffffff", "edge":"#d6d3cb", "tape":"#f4e4ad", "shadow":"#ebe8e0"
+  },
+  "fills": {
+    "blue":"#a5d8ff", "gold":"#ffec99", "mint":"#b2f2bb", "red":"#ffc9c9", "lilac":"#d0bfff",
+    "orange":"#ffd8a8", "white":"#ffffff", "muted":"#e9ecef", "indigo":"#d5dbff"
+  },
+  "pencil":{"gold":"#d78b09","blue":"#1971c2","mint":"#2f9e44","red":"#e03131","lilac":"#7950ce","orange":"#e8590c"},
+  "chapters":["gold","blue","mint","lilac","orange"],
+  "type": {"chapter":36,"topic":26,"tag":24,"number":29,"chip":46,"min":18},
+  "line": {"route":2.35,"icon":3.2,"tag":2.15},
+  "motion": {"gap":0.52, "travel":1.6},
+  "grouping": {
+    "together":["同じ組","同じ列","一つの列","同じグループ","同一グループ"],
+    "apart":["別の組","別々の組","別の列","別々の列","二つの列","別グループ","別のグループ"]
+  },
+  "objects": {
+    "person":["利用者","ユーザー","先生","お客さん","店員","来店客","担当者","記録係","取出係","観客","生徒","教師","店主","受信者"],
+    "ticket":["引換券","整理券"], "cup":["カフェラテ","ラテ一杯","コーヒー"],
+    "radio":["ラジオ"], "phone":["スマホ","携帯電話"], "screen":["画面","ブラウザー","端末","表示板"],
+    "server":["サーバー","Redis"], "books":["書店","本屋"], "printer":["印刷機"],
+    "mail":["メール","手紙"], "clock":["時刻","時計"], "power":["電源"],
+    "paper":["印刷用紙","青い紙","赤い紙","一枚","二つの依頼"],
+    "switch":["ボタン","押す"], "tick":["できた","完成","先制点"]
+  },
+  "duration": {"still":0,"write":0.64,"fade":0.44,"hide":0.24,"draw":1.08,"light":1.32,"press":0.54,"wave":1.5,"sweep":2}
+}

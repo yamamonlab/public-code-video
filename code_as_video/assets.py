@@ -13,9 +13,10 @@ assets.json の形:
                 "source": "https://example.com/brand", "credit": "Example AI", "license": "商標。形と色を変えずに使う"}}
 
 台本の側では、部品に "asset": "example-ai" と書く（札の中の小さな画像は "img": "example-ai"）。
-画像の道具（Pillow など）は使わず、ファイルの頭から大きさと透明の有無だけを読む。
+通常は、ファイルの頭から大きさと透明の有無だけを読む。
 """
 import copy
+import hashlib
 import json
 import re
 import struct
@@ -66,10 +67,11 @@ def info(path):
     """(幅, 高さ, 透明があるか) を返す。読めなければ None。SVG は viewBox か width/height から。"""
     path = Path(path)
     try:
-        head = path.read_bytes()[:256 * 1024]
+        with path.open('rb') as stream:
+            head = stream.read(256 * 1024)
     except OSError:
         return None
-    if head[:8] == b'\x89PNG\r\n\x1a\n':
+    if len(head) >= 26 and head[:8] == b'\x89PNG\r\n\x1a\n':
         w, h = struct.unpack('>II', head[16:24])
         alpha = head[25] in (4, 6) or b'tRNS' in head
         return w, h, alpha
@@ -86,24 +88,24 @@ def info(path):
             i += 2 + struct.unpack('>H', head[i + 2:i + 4])[0]
         return None
     if head[:4] == b'RIFF' and head[8:12] == b'WEBP':
-        if head[12:16] == b'VP8X':
+        if len(head) >= 30 and head[12:16] == b'VP8X':
             w = 1 + int.from_bytes(head[24:27], 'little')
             h = 1 + int.from_bytes(head[27:30], 'little')
             return w, h, bool(head[20] & 0x10)
-        if head[12:16] == b'VP8L':
+        if len(head) >= 25 and head[12:16] == b'VP8L':
             b = int.from_bytes(head[21:25], 'little')
             return (b & 0x3FFF) + 1, ((b >> 14) & 0x3FFF) + 1, True
-        if head[12:16] == b'VP8 ':
+        if len(head) >= 30 and head[12:16] == b'VP8 ':
             w, h = struct.unpack('<HH', head[26:30])
             return w & 0x3FFF, h & 0x3FFF, False
         return None
     text = head.decode('utf-8', 'ignore')
     if '<svg' in text:
         vb = re.search(r'viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)', text)
-        if vb:
+        if vb and all(n.count('.') <= 1 and n != '.' for n in vb.groups()):
             return float(vb.group(1)), float(vb.group(2)), None   # ベクター（透明かどうかは問わない）
         w, h = re.search(r'<svg[^>]*\swidth="([\d.]+)', text), re.search(r'<svg[^>]*\sheight="([\d.]+)', text)
-        if w and h:
+        if w and h and all(n.count('.') <= 1 and n != '.' for n in (w[1], h[1])):
             return float(w.group(1)), float(h.group(1)), None
         return None
     return None
@@ -142,7 +144,53 @@ def file_of(v, manifest):
     return v
 
 
-def problems(quote, proj, manifest=None):
+def lesson_photo(rel):
+    """素材の写真、または draft が生成した代替の枠。"""
+    return isinstance(rel, str) and (
+        (SAFE.fullmatch(rel) and rel.lower().endswith(('.jpg', '.jpeg', '.png', '.webp')))
+        or re.fullmatch(r'assets/_missing/[A-Za-z0-9_-]+\.svg', rel))
+
+
+def local_file(proj, rel):
+    if not SAFE.fullmatch(rel):
+        return False
+    path = Path(proj)
+    for part in Path(rel).parts:
+        path = path / part
+        if path.is_symlink():
+            return False
+    return True
+
+
+def checksum(path):
+    digest = hashlib.sha256()
+    with path.open('rb') as stream:
+        for block in iter(lambda: stream.read(65536), b''):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def decode_image(path):
+    formats = {'.jpg': 'JPEG', '.jpeg': 'JPEG', '.png': 'PNG', '.webp': 'WEBP'}
+    ext = path.suffix.lower()
+    if ext == '.svg':
+        return
+    if ext not in formats or path.stat().st_size > 16 * 1024 * 1024:
+        raise ValueError('画像形式か容量（16 MiB まで）を確認してください')
+    try:
+        from PIL import Image
+    except ImportError:
+        raise ValueError('画像の展開には Pillow が必要です') from None
+    try:
+        with Image.open(path, formats=[formats[ext]]) as image:
+            if max(image.size) > 16384 or image.width * image.height > 32_000_000 or getattr(image, 'is_animated', False):
+                raise ValueError('静止画の大きさを確認してください')
+            image.load()
+    except (OSError, SyntaxError, Image.DecompressionBombError) as e:
+        raise ValueError('画像を展開できません') from e
+
+
+def problems(quote, proj, manifest=None, *, decode=False):
     """(誤り, 注意) を返す。誤りは、一覧に無い名前と、出所の書いていない実在のものの画像。注意は、まだ置いていない画像など。"""
     manifest = load(proj) if manifest is None else manifest
     errs, warns = [], []
@@ -157,18 +205,33 @@ def problems(quote, proj, manifest=None):
         for k in ('kind', 'what', 'source', 'credit', 'license'):
             if k in a and not isinstance(a[k], str):
                 errs.append(f'assets.json の {name}: {k} は字にする')
-        if a.get('kind') not in KINDS:
+        if not isinstance(a.get('kind'), str) or a['kind'] not in KINDS:
             errs.append(f'assets.json の {name}: kind は {" / ".join(KINDS)} のどれか')
-        if a.get('kind') in NEEDS_SOURCE and not (a.get('source') and a.get('license')):
+        elif a.get('kind') in NEEDS_SOURCE and not (a.get('source') and a.get('license')):
             errs.append(f'assets.json の {name}: 自作でない素材には source（どこから）と license（使ってよい条件）が要る')
         if not a['file'].startswith('assets/'):
             errs.append(f'assets.json の {name}: 素材は assets/ の下に置く（Git に入れないため）')
         elif not SAFE.fullmatch(a['file'].rstrip('/')) or '..' in a['file'].split('/'):
             errs.append(f'assets.json の {name}: file は assets/ の下の、英数字と . - _ だけの名前にする')
+        elif not local_file(proj, a['file'].rstrip('/')):
+            errs.append(f'{name}: 素材のシンボリックリンクは使えません')
+        elif 'sha256' in a:
+            digest = a['sha256']
+            path = Path(proj) / a['file']
+            if not isinstance(digest, str) or not re.fullmatch('[0-9a-f]{64}', digest):
+                errs.append(f'{name}: sha256 は小文字の16進数64桁にします')
+            else:
+                try:
+                    if not path.is_file() or checksum(path) != digest:
+                        errs.append(f'{name}: sha256 とファイルが一致しません')
+                except OSError:
+                    errs.append(f'{name}: sha256 の照合用にファイルを開けません')
     used, unknown = free.used_assets(quote, proj, {n: a for n, a in manifest.items() if isinstance(a, dict) and isinstance(a.get('file'), str)})
     for where, f in unknown:
         errs.append(f'{where}: {f} が assets.json に無い（自作でも、kind と何かを書く）')
     for name in sorted(used):
+        if not local_file(proj, manifest[name]['file'].rstrip('/')):
+            continue
         if not (Path(proj) / manifest[name]['file']).exists():
             errs.append(f'assets.json の {name}: {manifest[name]["file"]} がまだ無い（場面のファイルか sound.py が使う）')
     for sid, v in refs(quote):
@@ -179,6 +242,12 @@ def problems(quote, proj, manifest=None):
         if v not in manifest and (not SAFE.fullmatch(v) or '..' in v.split('/')):
             errs.append(f'{sid}: 画像の道筋「{v}」は assets/ の下の、英数字と . - _ だけの名前にする')
             continue
+        if v in manifest and not (isinstance(manifest[v], dict) and isinstance(manifest[v].get('file'), str)
+                                  and isinstance(manifest[v].get('kind'), str)):
+            continue
+        if not local_file(proj, file_of(v, manifest)):
+            errs.append(f'{sid}: 画像の道筋かシンボリックリンクを確認してください')
+            continue
         used.add(v)
         f = Path(proj) / file_of(v, manifest)
         if not f.is_file():
@@ -188,6 +257,11 @@ def problems(quote, proj, manifest=None):
             errs.append(f'{sid}: 「{v}」は画像ではない（kind が {manifest[v]["kind"]}）')
         elif info(f) is None:
             errs.append(f'{sid}: 「{v}」は読めない画像（PNG / JPG / SVG / WebP にする）')
+        elif decode:
+            try:
+                decode_image(f)
+            except (ValueError, OSError) as e:
+                errs.append(f'{sid}: 「{v}」{e}')
     for name in manifest:
         if name not in used:
             warns.append(f'assets.json の {name} は、使っている所が見つからない（出典の一覧には入れる。使わないなら消す）' if any(map(free.is_free, quote['scenes']))
